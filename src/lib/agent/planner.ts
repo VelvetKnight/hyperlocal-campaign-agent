@@ -179,7 +179,7 @@ export function proposeCampaigns(r: Restaurant, outletId?: string, now = new Dat
     drafts.push({
       goal: "fill_slow_slot",
       title: `Fill ${slot.days.length >= 4 ? "weekday" : slot.days.map((x) => WEEKDAY_LABEL[x]).join("/")} ${label} with ${item.name}`,
-      summary: `Your ${label} is quiet on ${slot.days.length} days. A ${addOn ? "combo" : "discount"} on ${item.name}, shown only to people within the radius during the hour before ${label}, brings in office crowds and nearby residents.`,
+      summary: `${label[0].toUpperCase()}${label.slice(1)} is quiet on ${slot.days.length} day${slot.days.length > 1 ? "s" : ""}. A ${addOn && i === 0 ? "combo" : "discount"} on ${item.name}, shown only to people within the radius around ${label}, brings in ${lunchy ? "office crowds and nearby residents" : "students and families who live close by"}.`,
       signals: [sig, ...signals.filter((s) => s.kind === "hero_margin" && s.label.startsWith(item.name))].filter(Boolean),
       item,
       offerKind: addOn && i === 0 ? "combo" : "percent",

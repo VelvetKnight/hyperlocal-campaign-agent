@@ -21,6 +21,7 @@ export function simulateCampaign(c: Campaign, r: Restaurant, startDate = new Dat
   let creativeFatigue = 1;
   let rotated = false;
   let notedOnTarget = false;
+  let lastRadiusChange = -10;
   let shiftedHours = false;
   const days: DayStats[] = [];
   const decisions: AgentDecision[] = [
@@ -106,7 +107,9 @@ export function simulateCampaign(c: Campaign, r: Restaurant, startDate = new Dat
       const rOrders = recent.reduce((s, x) => s + x.byChannel.meta_ctwa.orders, 0);
       const cpo = rSpend / Math.max(1, rOrders);
 
-      if (frequency > 2.2 && radius < 5) {
+      const canMoveRadius = d - lastRadiusChange >= 2;
+      if (canMoveRadius && frequency > 2.2 && radius < 5) {
+        lastRadiusChange = d;
         const next = Math.min(5, radius + 0.5);
         decisions.push({
           day: d,
@@ -114,7 +117,8 @@ export function simulateCampaign(c: Campaign, r: Restaurant, startDate = new Dat
           message: `The same people have seen the ad ${frequency.toFixed(1)} times on average. Widened the radius from ${radius} to ${next} km to reach new neighbours.`,
         });
         radius = next;
-      } else if (cpo > targetCpo * 1.4 && radius > 1.5) {
+      } else if (canMoveRadius && cpo > targetCpo * 1.4 && radius > 1.5) {
+        lastRadiusChange = d;
         const next = Math.max(1.5, radius - 0.5);
         decisions.push({
           day: d,

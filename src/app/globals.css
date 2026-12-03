@@ -1,26 +1,118 @@
 @import "tailwindcss";
 
+/*
+ * Hattira palette: stainless-steel counters, turmeric, banana leaf, chilli.
+ * Turmeric marks the agent's actions, leaf marks orders and money earned,
+ * chilli is kept for warnings only.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --font-figtree: "Figtree Variable";
+  --font-bricolage: "Bricolage Grotesque Variable";
+  --steel: #e6eaed;
+  --paper: #f8fafb;
+  --line: #cbd3da;
+  --ink: #16202a;
+  --slate: #566271;
+  --turmeric: #e3a11c;
+  --turmeric-soft: #fbeccb;
+  --leaf: #2b6a3c;
+  --leaf-soft: #dcebdf;
+  --chilli: #b5412c;
+  --chat: #e4ddd2;
+  --bubble-out: #d8f2c9;
+  color-scheme: light;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-steel: var(--steel);
+  --color-paper: var(--paper);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-slate: var(--slate);
+  --color-turmeric: var(--turmeric);
+  --color-turmeric-soft: var(--turmeric-soft);
+  --color-leaf: var(--leaf);
+  --color-leaf-soft: var(--leaf-soft);
+  --color-chilli: var(--chilli);
+  --color-chat: var(--chat);
+  --color-bubble-out: var(--bubble-out);
+  --font-sans: var(--font-figtree);
+  --font-display: var(--font-bricolage);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: var(--steel);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--steel);
+  color: var(--ink);
+  font-family: var(--font-figtree), system-ui, sans-serif;
+  font-feature-settings: "tnum" 1;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-bricolage), var(--font-figtree), sans-serif;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Brushed-steel texture for the app canvas, very faint. */
+.steel {
+  background-color: var(--steel);
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.22) 0 1px,
+    transparent 1px 3px
+  );
+}
+
+.chat-wall {
+  background-color: var(--chat);
+  background-image: radial-gradient(rgba(22, 32, 42, 0.05) 1px, transparent 1px);
+  background-size: 14px 14px;
+}
+
+@keyframes ring-pulse {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+}
+
+.ring-pulse {
+  animation: ring-pulse 3.2s ease-out infinite;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ring-pulse {
+    animation: none;
+    opacity: 0.25;
+  }
+  * {
+    scroll-behavior: auto !important;
+    transition: none !important;
+  }
+}
+
+.leaflet-container {
+  font-family: var(--font-figtree), sans-serif;
+  background: var(--steel);
 }
