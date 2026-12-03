@@ -64,7 +64,8 @@ export type CampaignGoal =
   | "push_hero_item"
   | "weekend_rush"
   | "festival"
-  | "new_customers_radius";
+  | "new_customers_radius"
+  | "event_crowd";
 
 export type CampaignStatus = "proposed" | "approved" | "running" | "completed" | "skipped";
 
@@ -96,6 +97,22 @@ export interface Offer {
   minOrder?: number;
 }
 
+export interface LocalEvent {
+  id: string;
+  kind: "cricket" | "concert" | "college" | "market" | "run" | "fair" | "expo" | "sports";
+  title: string;
+  venue: string;
+  area: string;
+  lat: number;
+  lng: number;
+  date: string; // YYYY-MM-DD, IST
+  startHour: number;
+  endHour: number;
+  crowd: number;
+  audience: string;
+  daysAway: number;
+}
+
 export interface Signal {
   kind: "slow_slot" | "hero_margin" | "weather" | "event" | "festival" | "weekend";
   label: string;
@@ -118,7 +135,11 @@ export interface Campaign {
     ageMax: number;
     hours: [number, number]; // ad delivery window, 24h clock
     days: Weekday[];
+    /** Where the radius is drawn when it isn't the outlet, e.g. an event venue. */
+    center?: { lat: number; lng: number; label: string };
   };
+  /** Set when the campaign is built around a nearby event. */
+  event?: LocalEvent & { km: number };
   channels: ChannelPlan[];
   totalBudget: number;
   durationDays: number;

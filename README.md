@@ -22,7 +22,8 @@ Nobody owns the hard part for this segment: deciding what to sell, where to spen
 | Step | What happens | Where in the code |
 | --- | --- | --- |
 | Onboard | Owner adds outlets and radius, pastes a menu, adds dish photos, marks hero dishes and margins, taps quiet hours, picks a recharge pack | `src/app/onboarding` |
-| Notice | Agent collects signals: quiet slots, high-margin hero items, festivals, weekends, a simulated weather forecast | `src/lib/agent/signals.ts` |
+| Notice | Agent collects signals: quiet slots, high-margin hero items, festivals, weekends, a simulated weather forecast, and events near the outlet | `src/lib/agent/signals.ts`, `events.ts` |
+| Follow the crowd | For a big event within reach (a match, college fest, market, run), ads ring the venue for the hours around it; events too far for the service mode are ruled out with a reason | `src/lib/agent/events.ts`, `planner.ts` |
 | Decide | Rule-based planner picks dish, offer (keeps at least 30% margin), radius by service mode, hours, budget split and a forecast, and records a trace of what it read, weighed and ruled out | `src/lib/agent/planner.ts` |
 | Show its work | The inbox plays the trace back step by step while the copy is written | `src/components/AgentRun.tsx` |
 | Write | Gemini (free tier) writes the ad, WhatsApp template, Google post and QR caption; built-in templates take over when there's no key or quota | `src/lib/agent/creative.ts`, `templates.ts` |
@@ -36,6 +37,8 @@ Nobody owns the hard part for this segment: deciding what to sell, where to spen
 ![Agent inbox with proposals and WhatsApp approval](docs/screenshots/agent-inbox.png)
 
 ![Campaign results after a simulated week](docs/screenshots/campaign-results.png)
+
+![An event campaign: ads ring a college fest 1.5 km from the outlet](docs/screenshots/event-campaign.png)
 
 ## Design decisions worth discussing
 
@@ -76,7 +79,7 @@ Open http://localhost:3000 and choose **Try it with a sample restaurant**. With 
 | --- | --- |
 | Seeded simulation of impressions, chats and orders, tuned to Indian benchmarks in `src/lib/sim/model.ts` | Meta Marketing API (Click-to-WhatsApp ads), Google Business Profile API |
 | Scripted or model-written WhatsApp replies in the browser | WhatsApp Business Platform through a provider such as Gupshup or Interakt, with opt-in consent captured for India's DPDP Act |
-| Simulated weather and a fixed festival calendar | A weather API and a city events feed |
+| Simulated weather, a fixed festival calendar, and a sample events feed (real Bengaluru venues, generated events and dates) | A weather API and live event listings from ticketing platforms and venue calendars |
 | Code redemptions counted by the simulator | Staff reply with codes on WhatsApp, or a POS integration |
 
 ## Project background

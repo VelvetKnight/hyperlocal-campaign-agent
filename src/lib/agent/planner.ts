@@ -3,6 +3,7 @@ import { uid } from "../random";
 import { MODEL, cpmFor, distanceFactor, offerLift } from "../sim/model";
 import type {
   Campaign,
+  LocalEvent,
   CampaignGoal,
   ChannelPlan,
   Daypart,
@@ -16,6 +17,7 @@ import type {
 } from "../types";
 import { fallbackCreative } from "./templates";
 import { collectSignals } from "./signals";
+import { adHours, eventWhen, eventsNear, reachKm } from "./events";
 
 /**
  * The decision layer. It is deterministic and explainable on purpose: the agent picks
@@ -115,12 +117,18 @@ export function forecastFor(c: {
   targeting: Campaign["targeting"];
   offer: Offer;
   dineInOnly: boolean;
+  /** Event crowds click more; set for event campaigns. */
+  lift?: number;
+  /** How far customers travel to the outlet, when ads aren't centred on it. */
+  travelKm?: number;
 }): Forecast {
   const pct = c.offer.kind === "percent" ? c.offer.value : 15;
-  const impressions = (c.totalBudget / cpmFor(c.targeting.radiusKm)) * 1000;
-  const clicks = impressions * MODEL.meta.ctr * offerLift(pct);
+  const lift = c.lift ?? 1;
+  const impressions = (c.totalBudget / (cpmFor(c.targeting.radiusKm) * (c.lift ? 1.2 : 1))) * 1000;
+  const clicks = impressions * MODEL.meta.ctr * offerLift(pct) * lift;
   const chats = clicks * MODEL.meta.chatRate;
-  const metaOrders = chats * MODEL.meta.orderRate * distanceFactor(c.targeting.radiusKm, c.dineInOnly);
+  const travel = c.travelKm ?? c.targeting.radiusKm;
+  const metaOrders = chats * MODEL.meta.orderRate * distanceFactor(travel, c.dineInOnly);
   const freeOrders =
     c.durationDays *
     (MODEL.google.viewsPerDay * MODEL.google.directionRate * MODEL.google.orderRate +
@@ -153,6 +161,11 @@ interface Draft {
   budgetShare: number;
   score: number;
   ages: [number, number];
+  /** Event campaigns: ads go around the venue, on the event's days and hours. */
+  event?: LocalEvent & { km: number };
+  durationDays?: number;
+  hours?: [number, number];
+  lift?: number;
 }
 
 export interface TraceStep {
@@ -176,8 +189,9 @@ export function planCampaigns(
   now = new Date()
 ): { campaigns: Campaign[]; trace: TraceStep[] } {
   const outlet = r.outlets.find((o) => o.id === outletId) ?? r.outlets[0];
-  const signals = collectSignals(r, now);
+  const signals = collectSignals(r, now, outlet);
   const trace: TraceStep[] = [];
+  const nearby = eventsNear(outlet, r.serviceModes, now);
   const modes = r.serviceModes
     .map((m) => ({ dine_in: "dine-in", takeaway: "takeaway", own_delivery: "own delivery" })[m])
     .join(", ");
@@ -199,6 +213,27 @@ export function planCampaigns(
   signals.forEach((sg) =>
     trace.push({ kind: "check", title: sg.label, detail: sg.detail })
   );
+  const reach = reachKm(r.serviceModes);
+  if (!nearby.some((e) => e.verdict === "use")) {
+    trace.push({
+      kind: "check",
+      title: `events within ${reach} km`,
+      detail: "Nothing big enough nearby in the next two weeks, so no event campaign this time.",
+    });
+  }
+  nearby
+    .filter((e) => e.verdict !== "use")
+    .slice(0, 2)
+    .forEach((e) =>
+      trace.push({
+        kind: "reject",
+        title: `${e.event.title} at ${e.event.venue}`,
+        detail:
+          e.verdict === "too_far"
+            ? `${e.km} km away. Your ${modes} customers rarely travel more than ${reach} km${!r.serviceModes.includes("own_delivery") && e.km <= reachKm(["own_delivery"]) + 1.5 ? "; own delivery would bring it in range" : ""}.`
+            : `Only about ${e.event.crowd.toLocaleString("en-IN")} people. Too small to be worth the ad spend.`,
+      })
+    );
   const ranked = [...r.menu]
     .map((m) => ({ m, earn: Math.round(m.price * marginOf(m)) }))
     .sort((a, b) => (b.m.hero ? 1.25 : 1) * b.earn - (a.m.hero ? 1.25 : 1) * a.earn);
@@ -306,6 +341,56 @@ export function planCampaigns(
     });
   }
 
+  const best = nearby.find((e) => e.verdict === "use");
+  if (best) {
+    const e = best.event;
+    const sig = signals.find((x) => x.kind === "event");
+    const [a0] = adHours(e);
+    const daypart: Daypart = e.kind === "run" ? "breakfast" : a0 >= 15 ? "dinner" : "lunch";
+    const item =
+      e.kind === "run"
+        ? pick((m) => m.price <= 200)
+        : daypart === "lunch"
+          ? pick((m) => m.price >= 120 && m.price <= 280)
+          : pick((m) => m.hero === true || m.price >= 180);
+    const addOn = cheapAddOn(r.menu, item.id);
+    const HOOK: Record<LocalEvent["kind"], string> = {
+      cricket: "Match night",
+      concert: "Gig night",
+      college: "Fest day",
+      market: "Market day",
+      run: "After the run",
+      fair: "Fair evening",
+      expo: "Expo lunch",
+      sports: "Tournament day",
+    };
+    const eventDay = WEEKDAYS[(new Date(`${e.date}T12:00:00+05:30`).getUTCDay() + 6) % 7];
+    const dayBefore = WEEKDAYS[(WEEKDAYS.indexOf(eventDay) + 6) % 7];
+    drafts.push({
+      goal: "event_crowd",
+      title: `${HOOK[e.kind]} at ${e.venue.split(" ").slice(0, 2).join(" ")}: ${item.name}`,
+      summary: `About ${e.crowd.toLocaleString("en-IN")} people will be ${best.km} km from your kitchen on ${eventWhen(e)}. Ads run only around the venue, in the hours before and after, so the crowd sees ${item.name} when they're hungry.`,
+      signals: [sig].filter(Boolean) as Signal[],
+      item,
+      offerKind: addOn ? "combo" : "percent",
+      addOn,
+      daypart,
+      days: [dayBefore, eventDay],
+      budgetShare: 0.35,
+      score: Math.min(0.97, 0.72 + best.score * 0.4),
+      ages: e.kind === "college" || e.kind === "concert" ? [18, 32] : e.kind === "run" ? [22, 50] : [20, 45],
+      event: { ...e, km: best.km },
+      durationDays: 3,
+      hours: adHours(e),
+      lift: 1.3 + Math.min(0.9, e.crowd / 30000),
+    });
+    trace.push({
+      kind: "score",
+      title: `${e.title} at ${e.venue} as a campaign`,
+      detail: `${best.km} km away, about ${e.crowd.toLocaleString("en-IN")} people. Ads ring the venue instead of the outlet, ${adHours(e)[0]}:00–${adHours(e)[1]}:00 on the day and a teaser the day before.${nearby.filter((x) => x.verdict === "use").length > 1 ? ` Beat ${nearby.filter((x) => x.verdict === "use").length - 1} other nearby event${nearby.filter((x) => x.verdict === "use").length > 2 ? "s" : ""} on crowd size and distance.` : ""}`,
+    });
+  }
+
   if (drafts.length === 0) {
     const item = pick(() => true);
     drafts.push({
@@ -340,14 +425,15 @@ export function planCampaigns(
       const offer = buildOffer(d.item, d.offerKind, d.addOn);
       const [h0, h1] = DAYPART_HOURS[d.daypart];
       const totalBudget = Math.max(200, Math.round((r.wallet.balance * d.budgetShare * scale) / 50) * 50);
-      const targeting = {
-        radiusKm: baseRadius(r, outlet),
+      const targeting: Campaign["targeting"] = {
+        radiusKm: d.event ? 1.5 : baseRadius(r, outlet),
         ageMin: d.ages[0],
         ageMax: d.ages[1],
-        hours: [Math.max(6, h0 - 1), Math.min(23, h1)] as [number, number],
+        hours: d.hours ?? ([Math.max(6, h0 - 1), Math.min(23, h1)] as [number, number]),
         days: d.days,
+        ...(d.event ? { center: { lat: d.event.lat, lng: d.event.lng, label: d.event.venue } } : {}),
       };
-      const durationDays = 7;
+      const durationDays = d.durationDays ?? 7;
       const campaign: Campaign = {
         id: uid("cmp"),
         restaurantId: r.id,
@@ -358,11 +444,20 @@ export function planCampaigns(
         signals: d.signals,
         offer,
         targeting,
-        channels: splitBudget(totalBudget, d.goal),
+        channels: d.event
+          ? splitBudget(totalBudget, d.goal).map((ch) =>
+              ch.channel === "meta_ctwa"
+                ? { ...ch, rationale: `Instagram and Facebook ads within 1.5 km of ${d.event!.venue}, only in the hours around the event.` }
+                : ch.channel === "google_profile"
+                  ? { ...ch, rationale: `Free Google profile post for people searching food near ${d.event!.venue}.` }
+                  : ch
+            )
+          : splitBudget(totalBudget, d.goal),
         totalBudget,
         durationDays,
-        creative: fallbackCreative({ restaurant: r, offer, goal: d.goal, outlet, language, daypart: d.daypart }),
-        forecast: forecastFor({ totalBudget, durationDays, targeting, offer, dineInOnly }),
+        creative: fallbackCreative({ restaurant: r, offer, goal: d.goal, outlet, language, daypart: d.daypart, event: d.event }),
+        forecast: forecastFor({ totalBudget, durationDays, targeting, offer, dineInOnly, lift: d.lift, travelKm: d.event?.km }),
+        ...(d.event ? { event: d.event } : {}),
         status: "proposed",
         score: Math.round(d.score * 100) / 100,
         createdAt: now.toISOString(),

@@ -12,6 +12,7 @@ Rules:
 - The headline is at most 60 characters. The body is at most 220 characters.
 - When a second language is requested, write the body in English and add one short line in that language.
 - The WhatsApp template must keep the placeholder {{1}} for the customer's first name and stay under 400 characters.
+- When an event is given, speak to people going to it: eat before, or pick up on the way. Name the venue, not the event organiser.
 - No hashtags, no emojis in the headline, at most one emoji in the body.`;
 
 interface CopyOut {
@@ -43,6 +44,9 @@ export async function writeCreatives(r: Restaurant, campaigns: Campaign[]): Prom
         code: c.offer.code,
       },
       area: outlet.name,
+      ...(c.event
+        ? { event: `${c.event.title} at ${c.event.venue}, ${c.event.km} km from the restaurant, about ${c.event.crowd} people. Ads are shown to people near the venue.` }
+        : {}),
       radiusKm: c.targeting.radiusKm,
       language: LANG_NAME[c.creative.language],
     };

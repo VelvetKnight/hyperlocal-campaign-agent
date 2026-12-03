@@ -3,6 +3,8 @@
 import { DAYPART_LABEL, WEEKDAY_LABEL } from "@/lib/data";
 import type { Campaign, MenuItem } from "@/lib/types";
 import { DishImage } from "./DishArt";
+import { NeighbourhoodMap } from "./NeighbourhoodMap";
+import { eventWhen } from "@/lib/agent/events";
 import { Chip, inr } from "./ui";
 
 const CHANNEL_NAME = {
@@ -32,9 +34,11 @@ export function ProposalCard({
   onSelect,
   rank,
   dish,
+  outlet,
 }: {
   c: Campaign;
   dish?: MenuItem;
+  outlet?: { id: string; name: string; lat: number; lng: number };
   selected: boolean;
   onSelect: () => void;
   rank: number;
@@ -61,6 +65,23 @@ export function ProposalCard({
         </div>
         <p className="mt-3 leading-relaxed text-slate">{c.summary}</p>
 
+        {c.event && outlet && (
+          <div className="mt-4 grid overflow-hidden rounded-xl border border-line sm:grid-cols-[1.3fr_1fr]">
+            <NeighbourhoodMap
+              outlets={[{ ...outlet, radiusKm: 0 }]}
+              venues={[{ id: c.event.id, name: c.event.venue, lat: c.event.lat, lng: c.event.lng, radiusKm: c.targeting.radiusKm, note: `${c.event.km} km` }]}
+              className="h-52 w-full"
+            />
+            <div className="border-t border-line bg-turmeric-soft/40 p-4 text-[14px] sm:border-l sm:border-t-0">
+              <div className="font-semibold">{c.event.title}</div>
+              <div className="text-slate">{eventWhen(c.event)}</div>
+              <div className="mt-2">About {c.event.crowd.toLocaleString("en-IN")} people</div>
+              <div className="text-slate">{c.event.audience}</div>
+              <div className="mt-2 text-[12.5px] text-slate">From a sample events feed</div>
+            </div>
+          </div>
+        )}
+
         <div className="mt-4 flex flex-wrap gap-2">
           {c.signals.map((s) => (
             <Chip key={s.label} tone="turmeric">
@@ -78,7 +99,8 @@ export function ProposalCard({
           <div>
             <dt className="text-slate">Who sees it</dt>
             <dd className="font-semibold">
-              Within {c.targeting.radiusKm} km, ages {c.targeting.ageMin}–{c.targeting.ageMax}
+              Within {c.targeting.radiusKm} km{c.targeting.center ? ` of ${c.targeting.center.label}` : ""}, ages {c.targeting.ageMin}–
+              {c.targeting.ageMax}
             </dd>
             <dd className="text-[13px] text-slate">
               {c.targeting.hours[0]}:00–{c.targeting.hours[1]}:00, {daysLabel(c)}

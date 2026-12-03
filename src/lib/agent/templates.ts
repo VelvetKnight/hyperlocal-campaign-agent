@@ -1,4 +1,4 @@
-import type { CampaignGoal, Creative, Daypart, Language, Offer, Outlet, Restaurant } from "../types";
+import type { CampaignGoal, Creative, Daypart, Language, LocalEvent, Offer, Outlet, Restaurant } from "../types";
 
 /**
  * Built-in copy used when no model key is set, the free quota is used up, or the
@@ -31,6 +31,18 @@ const GOAL_HOOK: Record<CampaignGoal, string> = {
   weekend_rush: "Weekend plans, sorted",
   festival: "Festive feast, made close to home",
   new_customers_radius: "New in the neighbourhood? Start here",
+  event_crowd: "Eat before you go in",
+};
+
+const EVENT_HOOK: Record<LocalEvent["kind"], string> = {
+  cricket: "Match night? Eat before the first ball",
+  concert: "Before the gig",
+  college: "Fest hungry?",
+  market: "Done shopping? Lunch is close",
+  run: "Earned it: after-run breakfast",
+  fair: "Walking the fair? Dinner's nearby",
+  expo: "Skip the expo queue for lunch",
+  sports: "Between matches",
 };
 
 export function fallbackCreative(args: {
@@ -40,14 +52,20 @@ export function fallbackCreative(args: {
   outlet: Outlet;
   language: Language;
   daypart?: Daypart;
+  event?: LocalEvent & { km: number };
 }): Creative {
-  const { restaurant: r, offer, goal, outlet, language, daypart } = args;
+  const { restaurant: r, offer, goal, outlet, language, daypart, event } = args;
   const local = LOCAL_LINE[language];
   const area = outlet.name.split(" ").slice(0, 1).join(" ");
   const deal = offerText(offer);
   return {
-    headline: `${goal === "fill_slow_slot" && daypart ? SLOT_HOOK[daypart] : GOAL_HOOK[goal]}: ${deal}`,
-    body: `${local.nearby} ${r.name} in ${area} is ${Math.round(outlet.radiusKm)} km or less from you. Show code ${offer.code} at the counter or send it on WhatsApp. ${local.today}`,
+    headline: (() => {
+      const hook = event ? EVENT_HOOK[event.kind] : goal === "fill_slow_slot" && daypart ? SLOT_HOOK[daypart] : GOAL_HOOK[goal];
+      return `${hook}${hook.endsWith("?") ? " " : ": "}${deal}`;
+    })(),
+    body: event
+      ? `${r.name} is ${event.km} km from ${event.venue}. Show code ${offer.code} for ${deal}, or order on WhatsApp and pick it up on your way. ${local.today}`
+      : `${local.nearby} ${r.name} in ${area} is ${Math.round(outlet.radiusKm)} km or less from you. Show code ${offer.code} at the counter or send it on WhatsApp. ${local.today}`,
     cta: local.order,
     whatsappTemplate: `Hi {{1}}! Thanks for reaching out to ${r.name}, ${area}. Your offer: ${deal}. Use code ${offer.code} at the counter or reply ORDER to place it here. Valid for 7 days.`,
     googlePost: `${deal} at ${r.name}, ${outlet.name}. Mention code ${offer.code} when you order. Valid this week only.`,

@@ -66,10 +66,11 @@ export default function CampaignPage() {
   const dots = useMemo(() => {
     if (!campaign) return [];
     const rand = rng(`${campaign.id}-dots`);
+    const centre = campaign.targeting.center ?? outlet;
     return Array.from({ length: Math.min(stats.chats, 160) }, () => {
       const a = rand() * Math.PI * 2;
       const d = Math.sqrt(rand()) * stats.radius * 0.95;
-      return { lat: outlet.lat + (Math.sin(a) * d) / 111, lng: outlet.lng + (Math.cos(a) * d) / 108.5 };
+      return { lat: centre.lat + (Math.sin(a) * d) / 111, lng: centre.lng + (Math.cos(a) * d) / 108.5 };
     });
   }, [campaign, stats.chats, stats.radius, outlet]);
 
@@ -107,7 +108,7 @@ export default function CampaignPage() {
         <Panel className="p-5 sm:p-6">
           <div className="flex flex-wrap items-center gap-4">
             <Button variant={playing ? "quiet" : "agent"} onClick={() => (day >= total ? (setDay(0), setPlaying(true)) : setPlaying((p) => !p))}>
-              {playing ? "Pause" : day >= total ? "Replay the week" : day === 0 ? "Run the week" : "Resume"}
+              {playing ? "Pause" : day >= total ? (total === 7 ? "Replay the week" : "Replay the campaign") : day === 0 ? (total === 7 ? "Run the week" : "Run the campaign") : "Resume"}
             </Button>
             <label className="flex min-w-[220px] flex-1 items-center gap-3 text-sm text-slate">
               <span className="shrink-0">Day {day}</span>
@@ -175,10 +176,21 @@ export default function CampaignPage() {
         <div className="grid items-start gap-6 lg:grid-cols-[1fr_1.15fr]">
           <Panel className="overflow-hidden">
             <div className="h-[340px]">
-              <NeighbourhoodMap outlets={[{ ...outlet, radiusKm: stats.radius }]} dots={dots} className="h-full w-full" />
+              {campaign.event ? (
+                <NeighbourhoodMap
+                  outlets={[{ ...outlet, radiusKm: 0 }]}
+                  venues={[{ id: campaign.event.id, name: campaign.event.venue, lat: campaign.event.lat, lng: campaign.event.lng, radiusKm: stats.radius, note: `${campaign.event.km} km` }]}
+                  dots={dots}
+                  className="h-full w-full"
+                />
+              ) : (
+                <NeighbourhoodMap outlets={[{ ...outlet, radiusKm: stats.radius }]} dots={dots} className="h-full w-full" />
+              )}
             </div>
             <div className="p-4 text-[14px] text-slate">
-              Each green dot is a simulated person who opened a WhatsApp chat. Radius now {stats.radius} km.
+              {campaign.event
+                ? `Ads ran within ${stats.radius} km of ${campaign.event.venue} (red), ${campaign.event.km} km from your outlet (black). Each green dot is a simulated person from the crowd who opened a WhatsApp chat.`
+                : `Each green dot is a simulated person who opened a WhatsApp chat. Radius now ${stats.radius} km.`}
             </div>
           </Panel>
           <Panel className="p-5 sm:p-6">

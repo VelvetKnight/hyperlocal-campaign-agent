@@ -9,6 +9,7 @@ import { LocalityStrip } from "@/components/LocalityStrip";
 import { Phone, type Bubble } from "@/components/Phone";
 import { ProposalCard, daysLabel, offerLabel } from "@/components/ProposalCard";
 import { Button, Chip, Panel, inr } from "@/components/ui";
+import { eventWhen } from "@/lib/agent/events";
 import { forecastFor, planCampaigns, splitBudget } from "@/lib/agent/planner";
 import { useStore } from "@/lib/store";
 import type { Campaign, Restaurant } from "@/lib/types";
@@ -165,9 +166,16 @@ export default function AgentInbox() {
                 <DishImage item={dishFor(selected) ?? { name: selected.offer.itemName }} className="aspect-[4/3] w-full" />
               </div>
               <div className="font-semibold">{selected.title}</div>
+              {selected.event && (
+                <div className="mt-1">
+                  {selected.event.title} at {selected.event.venue}, {selected.event.km} km from you. About{" "}
+                  {selected.event.crowd.toLocaleString("en-IN")} people.
+                </div>
+              )}
               <div className="mt-1">
-                {offerLabel(selected)}, code {selected.offer.code}. Shown within {selected.targeting.radiusKm} km,{" "}
-                {selected.targeting.hours[0]}:00–{selected.targeting.hours[1]}:00, {daysLabel(selected)}.
+                {offerLabel(selected)}, code {selected.offer.code}. Shown within {selected.targeting.radiusKm} km
+                {selected.targeting.center ? ` of ${selected.targeting.center.label}` : ""}, {selected.targeting.hours[0]}:00–
+                {selected.targeting.hours[1]}:00, {selected.event ? `on ${eventWhen(selected.event).split(",").slice(0, 2).join(",")} and the day before` : daysLabel(selected)}.
               </div>
               <div className="mt-2">
                 Budget {inr(selected.totalBudget)} for {selected.durationDays} days. I expect {selected.forecast.orders[0]}–
@@ -270,6 +278,7 @@ export default function AgentInbox() {
                     c={c}
                     rank={i}
                     dish={dishFor(c)}
+                    outlet={restaurant.outlets.find((o) => o.id === c.outletId)}
                     selected={selected?.id === c.id}
                     onSelect={() => setSelectedId(c.id)}
                   />

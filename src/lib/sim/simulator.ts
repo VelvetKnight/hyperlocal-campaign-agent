@@ -10,6 +10,12 @@ import { MODEL, audienceSize, cpmFor, distanceFactor, offerLift } from "./model"
  */
 export function simulateCampaign(c: Campaign, r: Restaurant, startDate = new Date()): CampaignRun {
   const rand = rng(c.id);
+  const ev = c.event;
+  // Event campaigns end on the event day, so the replay lines up with its date.
+  if (ev) startDate = new Date(new Date(`${ev.date}T09:00:00+05:30`).getTime() - (c.durationDays - 1) * 86_400_000);
+  const eventLift = ev ? 1.3 + Math.min(0.9, ev.crowd / 30000) : 1;
+  // Ads ring the venue, but people still travel from it to the outlet.
+  const travelKm = ev?.km;
   const dineInOnly = !r.serviceModes.includes("own_delivery") && !r.serviceModes.includes("takeaway");
   const pct = c.offer.kind === "percent" ? c.offer.value : 15;
   const metaBudget = c.channels.find((ch) => ch.channel === "meta_ctwa")?.budget ?? 0;
@@ -28,7 +34,9 @@ export function simulateCampaign(c: Campaign, r: Restaurant, startDate = new Dat
     {
       day: 0,
       kind: "note",
-      message: `Launched: ₹${metaBudget} over ${c.durationDays} days within ${radius} km, ads shown ${c.targeting.hours[0]}:00 to ${c.targeting.hours[1]}:00. Target cost per order ₹${Math.round(targetCpo)}.`,
+      message: ev
+        ? `Launched: ₹${metaBudget} around ${ev.venue}, ${ev.km} km from the outlet. A light teaser before the day, then most of the budget on event day, ${c.targeting.hours[0]}:00 to ${c.targeting.hours[1]}:00. Target cost per order ₹${Math.round(targetCpo)}.`
+        : `Launched: ₹${metaBudget} over ${c.durationDays} days within ${radius} km, ads shown ${c.targeting.hours[0]}:00 to ${c.targeting.hours[1]}:00. Target cost per order ₹${Math.round(targetCpo)}.`,
     },
   ];
 
@@ -42,7 +50,19 @@ export function simulateCampaign(c: Campaign, r: Restaurant, startDate = new Dat
     const daysLeft = c.durationDays - d + 1;
     let dayBudget = remaining / daysLeft;
     dayBudget *= inSlot ? 1.15 : 0.7;
-    if (rainy && c.goal !== "fill_slow_slot") {
+    const eventDay = !!ev && d === c.durationDays;
+    if (ev) {
+      // Teaser, build-up, then the event itself.
+      const share = [0.15, 0.25, 0.6].slice(-c.durationDays);
+      dayBudget = d === c.durationDays ? remaining : metaBudget * (share.at(d - 1) ?? 0.2);
+      if (eventDay)
+        decisions.push({
+          day: d,
+          kind: "trigger",
+          message: `Event day at ${ev.venue}: about ${ev.crowd.toLocaleString("en-IN")} people within 1.5 km. Spent the remaining ₹${Math.round(remaining)} in the ${c.targeting.hours[1] - c.targeting.hours[0]} hours around it.`,
+        });
+    }
+    if (rainy && c.goal !== "fill_slow_slot" && !ev) {
       dayBudget *= 1.3;
       decisions.push({
         day: d,
@@ -52,17 +72,19 @@ export function simulateCampaign(c: Campaign, r: Restaurant, startDate = new Dat
     }
     dayBudget = Math.min(remaining, dayBudget);
 
-    const cpm = jitter(rand, cpmFor(radius), 0.12);
+    // Event crowds are a crowded auction: more advertisers bid near the venue.
+    const cpm = jitter(rand, cpmFor(radius) * (eventDay ? 1.3 : 1), 0.12);
     const impressions = Math.round((dayBudget / cpm) * 1000);
     cumulativeImpr += impressions;
     const frequency = cumulativeImpr / audienceSize(radius);
     // Same people seeing the ad again and again click less.
     const saturation = Math.max(0.45, 1 - Math.max(0, frequency - 1.5) * 0.18);
-    const ctr = MODEL.meta.ctr * offerLift(pct) * saturation * creativeFatigue * (rainy ? 1.15 : 1);
+    const ctr =
+      MODEL.meta.ctr * offerLift(pct) * saturation * creativeFatigue * (rainy && !ev ? 1.15 : 1) * (eventDay ? eventLift : 1);
     const clicks = Math.round(impressions * jitter(rand, ctr, 0.2));
     const chats = Math.round(clicks * jitter(rand, MODEL.meta.chatRate, 0.15));
     const metaOrders = Math.round(
-      chats * jitter(rand, MODEL.meta.orderRate, 0.2) * distanceFactor(radius, dineInOnly) * (inSlot ? 1 : 0.7)
+      chats * jitter(rand, MODEL.meta.orderRate, 0.2) * distanceFactor(travelKm ?? radius, dineInOnly) * (inSlot || eventDay ? 1 : 0.7)
     );
 
     const profileViews = Math.round(jitter(rand, MODEL.google.viewsPerDay * (1 + d * 0.04), 0.25));
@@ -101,7 +123,7 @@ export function simulateCampaign(c: Campaign, r: Restaurant, startDate = new Dat
     });
 
     // The agent reviews the day and adjusts for tomorrow.
-    if (d >= 2 && d < c.durationDays) {
+    if (d >= 2 && d < c.durationDays && !ev) {
       const recent = days.slice(-2);
       const rSpend = recent.reduce((s, x) => s + x.byChannel.meta_ctwa.spend, 0);
       const rOrders = recent.reduce((s, x) => s + x.byChannel.meta_ctwa.orders, 0);

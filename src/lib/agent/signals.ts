@@ -1,6 +1,7 @@
 import { DAYPART_LABEL, WEEKDAYS, WEEKDAY_LABEL } from "../data";
 import { rng } from "../random";
-import type { Restaurant, Signal, Weekday } from "../types";
+import type { Outlet, Restaurant, Signal, Weekday } from "../types";
+import { eventWhen, eventsNear } from "./events";
 
 /** Festival and occasion calendar the agent watches. Dates are local (IST). */
 export const OCCASIONS: { name: string; date: string; angle: string }[] = [
@@ -23,7 +24,7 @@ export function todayWeekday(d = new Date()): Weekday {
  * Collects the signals the agent decides on. Without POS data, everything comes from
  * what the owner told us at onboarding plus outside context (calendar, weather).
  */
-export function collectSignals(r: Restaurant, now = new Date()): Signal[] {
+export function collectSignals(r: Restaurant, now = new Date(), outlet?: Outlet): Signal[] {
   const signals: Signal[] = [];
 
   r.slowSlots.forEach((s) => {
@@ -69,6 +70,17 @@ export function collectSignals(r: Restaurant, now = new Date()): Signal[] {
       weight: o.days <= 10 ? 0.85 : 0.6,
     });
   });
+
+  const near = eventsNear(outlet ?? r.outlets[0], r.serviceModes, now).find((e) => e.verdict === "use");
+  if (near) {
+    const e = near.event;
+    signals.push({
+      kind: "event",
+      label: `${e.title} at ${e.venue}`,
+      detail: `${eventWhen(e)}, ${near.km} km away. About ${e.crowd.toLocaleString("en-IN")} people expected: ${e.audience}. (Sample events feed.)`,
+      weight: Math.min(0.95, 0.6 + near.score * 0.5),
+    });
+  }
 
   // Simulated forecast: no weather API key needed for the demo.
   const rand = rng(`${now.toISOString().slice(0, 10)}-weather`);

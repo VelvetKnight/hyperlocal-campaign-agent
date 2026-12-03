@@ -115,7 +115,7 @@ export default function CaseStudy() {
             </p>
             <ul className="list-disc space-y-2 pl-6">
               <li>Their regulars live within 2–4 km, but they can&apos;t reach the people next door who&apos;ve never walked in.</li>
-              <li>Their quiet slots are predictable: weekday lunch, mid-afternoon, a slow Tuesday.</li>
+              <li>Their quiet slots are predictable: weekday lunch, mid-afternoon, a slow Tuesday. Their busy surprises are too: a match, a college fest, a weekend market down the road.</li>
               <li>They&apos;ll spend ₹1,000–2,000 if they can see what came back. They won&apos;t renew if they can&apos;t.</li>
               <li>They run their business from WhatsApp.</li>
             </ul>
@@ -185,6 +185,12 @@ export default function CaseStudy() {
                 chose="Ads open a chat with the restaurant instead of a website."
                 over="Link ads to an ordering page."
                 why="Every interested person becomes a contact the restaurant owns. That list is the bridge to the second product."
+              />
+              <Decision
+                title="Follow the crowd, not just the radius"
+                chose="When a big event is within reach, ads ring the venue for the hours around it, and point people back to the outlet."
+                over="Always drawing the radius around the restaurant."
+                why="Thousands of hungry people 1.5 km away for one afternoon beat a week of ads to the same neighbours. Events too far for the restaurant's service mode are ruled out, with the reason shown."
               />
               <Decision
                 title="Simulate the channels in the prototype"
@@ -315,7 +321,7 @@ export default function CaseStudy() {
           </Section>
 
           <footer className="border-t border-line pt-6 text-[13px] leading-relaxed text-slate">
-            Sources: Owner.com Series D announcement (Aug 2026); Thrive shutdown, Inc42 and YourStory (Dec 2024); Meta ad
+            The events in the demo come from a sample feed: the venues are real Bengaluru places, the events and dates are generated. Sources: Owner.com Series D announcement (Aug 2026); Thrive shutdown, Inc42 and YourStory (Dec 2024); Meta ad
             automation plans, Wall Street Journal via Influencer Marketing Hub; aggregator take-rate example, Restaurant Daily
             (May 2026). Ad channel results in the demo are simulated.
           </footer>

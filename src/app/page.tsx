@@ -8,7 +8,7 @@ import { SITE } from "@/lib/site";
 const STEPS = [
   {
     title: "Notices",
-    body: "Reads what you told it once (menu, margins, quiet hours, radius) and watches the calendar and weather around your outlet.",
+    body: "Reads what you told it once (menu, margins, quiet hours, radius) and watches events, festivals and weather around your outlet.",
   },
   {
     title: "Decides",

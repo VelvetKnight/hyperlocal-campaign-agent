@@ -36,26 +36,30 @@ export function NeighbourhoodMap({
   dots = [],
   className = "",
   label = true,
+  venues = [],
 }: {
   outlets: MapOutlet[];
   dots?: { lat: number; lng: number }[];
   className?: string;
   label?: boolean;
+  /** Event venues. With radiusKm set, the ad ring is drawn around the venue. */
+  venues?: { id: string; name: string; lat: number; lng: number; radiusKm?: number; note?: string }[];
 }) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const W = 640;
   const H = 480;
+  const points = [
+    ...outlets.map((o) => ({ lat: o.lat, lng: o.lng, r: o.radiusKm })),
+    ...venues.map((v) => ({ lat: v.lat, lng: v.lng, r: v.radiusKm ?? 0.6 })),
+  ];
   const center = {
-    lat: outlets.reduce((s, o) => s + o.lat, 0) / Math.max(1, outlets.length),
-    lng: outlets.reduce((s, o) => s + o.lng, 0) / Math.max(1, outlets.length),
+    lat: points.reduce((s, o) => s + o.lat, 0) / Math.max(1, points.length),
+    lng: points.reduce((s, o) => s + o.lng, 0) / Math.max(1, points.length),
   };
   // Fit every circle with a margin: work out the furthest edge in km from the centre.
   const extentKm = Math.max(
     2,
-    ...outlets.map(
-      (o) =>
-        Math.hypot((o.lat - center.lat) * KM_PER_LAT, (o.lng - center.lng) * KM_PER_LNG) + o.radiusKm
-    )
+    ...points.map((o) => Math.hypot((o.lat - center.lat) * KM_PER_LAT, (o.lng - center.lng) * KM_PER_LNG) + o.r)
   );
   const pxPerKm = (Math.min(W, H) / 2 - 24) / extentKm;
   const toXY = (lat: number, lng: number) => ({
@@ -97,7 +101,7 @@ export function NeighbourhoodMap({
   return (
     <div className={`relative ${className}`}>
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" className="h-full w-full" role="img"
-        aria-label={`Approximate map of ${outlets.map((o) => `${o.name}, ${o.radiusKm} km radius`).join("; ")}`}>
+        aria-label={`Approximate map of ${[...outlets.map((o) => `${o.name}${o.radiusKm ? `, ${o.radiusKm} km radius` : ""}`), ...venues.map((v) => v.name)].join("; ")}`}>
         <defs>
           <clipPath id={`clip-${uid}`}>
             <rect width={W} height={H} />
@@ -131,7 +135,24 @@ export function NeighbourhoodMap({
           </g>
         </g>
 
-        {outlets.map((o) => {
+        {venues.map((v) => {
+          const c = toXY(v.lat, v.lng);
+          const o0 = outlets[0];
+          const p = o0 ? toXY(o0.lat, o0.lng) : null;
+          return (
+            <g key={`vring-${v.id}`}>
+              {v.radiusKm ? (
+                <circle cx={c.x} cy={c.y} r={v.radiusKm * pxPerKm} fill="var(--turmeric)" fillOpacity="0.16"
+                  stroke="var(--turmeric)" strokeWidth="2.5" strokeDasharray="7 6" />
+              ) : null}
+              {p && (
+                <line x1={p.x} y1={p.y} x2={c.x} y2={c.y} stroke="var(--chilli)" strokeWidth="2" strokeDasharray="2 5" strokeLinecap="round" />
+              )}
+            </g>
+          );
+        })}
+
+        {outlets.filter((o) => o.radiusKm > 0).map((o) => {
           const c = toXY(o.lat, o.lng);
           return (
             <g key={`ring-${o.id}`}>
@@ -157,7 +178,7 @@ export function NeighbourhoodMap({
         {outlets.map((o) => {
           const c = toXY(o.lat, o.lng);
           const name = o.name.length > 26 ? `${o.name.slice(0, 25)}…` : o.name;
-          const w = name.length * 6.6 + 54;
+          const w = name.length * 6.6 + (o.radiusKm > 0 ? 54 : 26);
           return (
             <g key={`pin-${o.id}`}>
               <circle cx={c.x} cy={c.y} r="9" fill="var(--ink)" stroke="#fff" strokeWidth="3" />
@@ -165,8 +186,26 @@ export function NeighbourhoodMap({
                 <g transform={`translate(${Math.min(Math.max(c.x - w / 2, 6), W - w - 6)} ${c.y - 42})`}>
                   <rect width={w} height="26" rx="13" fill="var(--ink)" />
                   <text x="12" y="17" fontSize="12" fill="#fff" fontWeight="600">
-                    {name} · {o.radiusKm} km
+                    {o.radiusKm > 0 ? `${name} · ${o.radiusKm} km` : name}
                   </text>
+                </g>
+              )}
+            </g>
+          );
+        })}
+        {venues.map((v) => {
+          const c = toXY(v.lat, v.lng);
+          const name = v.name.length > 28 ? `${v.name.slice(0, 27)}…` : v.name;
+          const text = v.note ? `${name} · ${v.note}` : name;
+          const w = text.length * 6.4 + 28;
+          return (
+            <g key={`vpin-${v.id}`}>
+              <rect x={c.x - 9} y={c.y - 9} width="18" height="18" rx="3" transform={`rotate(45 ${c.x} ${c.y})`}
+                fill="var(--chilli)" stroke="#fff" strokeWidth="3" />
+              {label && (
+                <g transform={`translate(${Math.min(Math.max(c.x - w / 2, 6), W - w - 6)} ${Math.min(c.y + 18, H - 32)})`}>
+                  <rect width={w} height="26" rx="13" fill="var(--chilli)" />
+                  <text x="14" y="17" fontSize="12" fill="#fff" fontWeight="600">{text}</text>
                 </g>
               )}
             </g>
