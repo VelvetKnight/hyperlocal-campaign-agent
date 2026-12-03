@@ -123,7 +123,7 @@ function Wizard() {
               </div>
               <label className="block">
                 <span className="text-sm font-semibold">Restaurant name</span>
-                <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Thindi Mane" className="mt-1.5 w-full rounded-xl border border-line bg-paper px-3 py-2.5" />
+                <input value={name} onChange={(e) => setName(e.target.value)} placeholder="ABC" className="mt-1.5 w-full rounded-xl border border-line bg-paper px-3 py-2.5" />
               </label>
               <label className="block">
                 <span className="text-sm font-semibold">What you serve</span>

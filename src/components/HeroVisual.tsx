@@ -3,7 +3,7 @@
 import { RadiusMap } from "./RadiusMap";
 import { Phone } from "./Phone";
 
-const OUTLET = [{ id: "o1", name: "Thindi Mane, Koramangala", lat: 12.9345, lng: 77.6194, radiusKm: 3 }];
+const OUTLET = [{ id: "o1", name: "ABC, Koramangala", lat: 12.9345, lng: 77.6194, radiusKm: 3 }];
 
 // Fixed scatter of people who opened a chat from the ad (illustrative).
 const DOTS = Array.from({ length: 30 }, (_, i) => {
@@ -22,7 +22,7 @@ export function HeroVisual() {
       <Phone
         className="relative z-[500] mx-auto mt-5 h-[330px] w-[260px] sm:absolute sm:bottom-0 sm:right-0 sm:mt-0"
         title="Hattira agent"
-        subtitle="for Thindi Mane"
+        subtitle="for ABC"
         bubbles={[
           {
             side: "in",

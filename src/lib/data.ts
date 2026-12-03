@@ -80,8 +80,8 @@ const sampleMenu: MenuItem[] = [
 
 export function demoRestaurant(): Restaurant {
   return {
-    id: "demo-thindi-mane",
-    name: "Thindi Mane",
+    id: "demo-abc",
+    name: "ABC",
     cuisine: "Karnataka-style biryani and meals",
     outlets: [
       { id: "o1", name: "Koramangala 5th Block", lat: 12.9345, lng: 77.6194, radiusKm: 3 },
