@@ -17,17 +17,25 @@ export function Phone({
   bubbles,
   footer,
   className = "",
+  startAtTop = false,
 }: {
   title: string;
   subtitle?: string;
   bubbles: Bubble[];
   footer?: ReactNode;
   className?: string;
+  /** Keep the first message in view instead of jumping to the newest. */
+  startAtTop?: boolean;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
+  const firstCount = useRef(bubbles.length);
   useEffect(() => {
+    if (startAtTop && bubbles.length <= firstCount.current) {
+      scroller.current?.scrollTo({ top: 0 });
+      return;
+    }
     scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" });
-  }, [bubbles.length]);
+  }, [bubbles.length, startAtTop]);
 
   return (
     <div

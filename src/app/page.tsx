@@ -1,6 +1,9 @@
 import { DemoButton } from "@/components/DemoButton";
 import { HeroVisual } from "@/components/HeroVisual";
+import Link from "next/link";
+import { DishArt } from "@/components/DishArt";
 import { ButtonLink, Logo } from "@/components/ui";
+import { SITE } from "@/lib/site";
 
 const STEPS = [
   {
@@ -54,9 +57,9 @@ export default function Home() {
       <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5">
         <Logo />
         <nav className="flex items-center gap-1 text-sm">
-          <a href="#how" className="rounded-full px-3 py-2 hover:bg-ink/5">How it works</a>
-          <a href="#built" className="hidden rounded-full px-3 py-2 hover:bg-ink/5 sm:inline">How it&apos;s built</a>
-          <ButtonLink href="/onboarding" variant="quiet" className="ml-2">Set up a restaurant</ButtonLink>
+          <a href="#how" className="hidden rounded-full px-3 py-2 hover:bg-ink/5 sm:inline">How it works</a>
+          <Link href="/case-study" className="whitespace-nowrap rounded-full px-3 py-2 font-semibold hover:bg-ink/5">Case study</Link>
+          <span className="ml-2 hidden sm:inline"><ButtonLink href="/onboarding" variant="quiet">Set up a restaurant</ButtonLink></span>
         </nav>
       </header>
 
@@ -74,7 +77,8 @@ export default function Home() {
             <ButtonLink href="/onboarding" variant="quiet">Set up your restaurant</ButtonLink>
           </div>
           <p className="mt-5 text-sm text-slate">
-            Portfolio demo. Ad channels are simulated; the planning, copywriting and optimisation are real.
+            A portfolio project by {SITE.author}. Ad channels are simulated; the planning, copywriting and optimisation are real.{" "}
+            <Link href="/case-study" className="font-semibold text-ink underline underline-offset-4">Read the case study</Link>
           </p>
         </div>
         <HeroVisual />
@@ -96,6 +100,27 @@ export default function Home() {
               </li>
             ))}
           </ol>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-5 pt-20">
+        <h2 className="max-w-2xl font-display text-3xl font-bold sm:text-4xl">One week of decisions for a biryani house in Koramangala</h2>
+        <p className="mt-4 max-w-2xl text-slate">From the sample restaurant in the demo. Each campaign ties a quiet slot to the dish that can afford a discount.</p>
+        <div className="mt-10 grid gap-4 md:grid-cols-3">
+          {[
+            { dish: "Donne Chicken Biryani", cat: "Biryani", when: "Mon–Thu, 10 am–3 pm", what: "Biryani + filter coffee for ₹239", why: "Weekday lunch is quiet, and biryani keeps 62% margin." },
+            { dish: "Pepper Chicken Dry", cat: "Starters", when: "Tue & Wed, 2–7 pm", what: "20% off, now ₹189", why: "Evening snacks are slow, and it still keeps 43% after the discount." },
+            { dish: "Mutton Biryani", cat: "Biryani", when: "Every evening, 5–11 pm", what: "20% off, now ₹269", why: "A cool week ahead favours hot biryani within 3 km." },
+          ].map((c) => (
+            <figure key={c.dish} className="overflow-hidden rounded-2xl border border-line bg-paper">
+              <DishArt name={c.dish} category={c.cat} className="aspect-[16/10] w-full" />
+              <figcaption className="p-5">
+                <div className="text-[13px] text-slate">{c.when}</div>
+                <div className="mt-1 font-display text-xl font-bold">{c.what}</div>
+                <p className="mt-2 text-[15px] leading-relaxed text-slate">{c.why}</p>
+              </figcaption>
+            </figure>
+          ))}
         </div>
       </section>
 
@@ -139,7 +164,7 @@ export default function Home() {
               runs on free tiers.
             </p>
             <a
-              href="https://github.com/VelvetKnight/hyperlocal-campaign-agent"
+              href={SITE.github}
               className="mt-6 inline-block font-semibold text-turmeric underline-offset-4 hover:underline"
             >
               Read the code on GitHub

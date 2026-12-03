@@ -3,32 +3,33 @@
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 import type { Campaign, Restaurant } from "@/lib/types";
+import { DishImage } from "./DishArt";
 import { Chip } from "./ui";
 
 const SOURCE_LABEL = { gemini: "Written by Gemini", claude: "Written by Claude", template: "Written from templates" } as const;
 
 function InstaAd({ c, r }: { c: Campaign; r: Restaurant }) {
+  const dish = r.menu.find((m) => m.id === c.offer.itemId) ?? { name: c.offer.itemName, category: "" };
   return (
     <figure className="overflow-hidden rounded-2xl border border-line bg-paper">
       <div className="flex items-center gap-2 px-3 py-2.5">
-        <div className="h-7 w-7 rounded-full bg-ink" />
+        <div className="grid h-7 w-7 place-items-center rounded-full bg-ink font-display text-[11px] font-bold text-turmeric">{r.name.slice(0, 2).toUpperCase()}</div>
         <div className="leading-tight">
           <div className="text-[13px] font-semibold">{r.name.toLowerCase().replace(/\s+/g, "")}</div>
           <div className="text-[11px] text-slate">Sponsored</div>
         </div>
       </div>
-      {/* Typographic poster stands in for the food photo the owner would upload. */}
-      <div className="relative aspect-square bg-turmeric p-6">
-        <div className="absolute inset-4 rounded-full border-2 border-dashed border-ink/25" aria-hidden />
-        <div className="relative flex h-full flex-col justify-between">
-          <div className="font-display text-[15px] font-bold text-ink/70">{r.name}</div>
+      <div className="relative aspect-square overflow-hidden">
+        <DishImage item={dish} className="h-full w-full" />
+        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 via-black/25 to-transparent p-4 pt-16">
+          <div className="font-display text-[22px] font-extrabold leading-tight text-white">{c.offer.itemName}</div>
+          <div className="mt-1 text-[13px] text-white/85">{r.name} · within {c.targeting.radiusKm} km</div>
+        </div>
+        <div className="absolute right-3 top-3 grid h-20 w-20 rotate-6 place-items-center rounded-full bg-turmeric text-center font-display leading-none text-ink shadow-md">
           <div>
-            <div className="font-display text-[32px] font-extrabold leading-[0.95] text-ink">{c.offer.itemName}</div>
-            <div className="mt-3 inline-block rounded-full bg-ink px-4 py-1.5 font-display text-xl font-bold text-turmeric">
-              ₹{c.offer.offerPrice}
-            </div>
+            <div className="text-[22px] font-extrabold">₹{c.offer.offerPrice}</div>
+            <div className="mt-0.5 text-[11px] font-bold">{c.offer.code}</div>
           </div>
-          <div className="text-[13px] font-semibold text-ink/80">Code {c.offer.code} · within {c.targeting.radiusKm} km</div>
         </div>
       </div>
       <figcaption className="space-y-1.5 px-3 py-3 text-[13.5px]">

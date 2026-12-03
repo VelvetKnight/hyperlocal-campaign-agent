@@ -1,6 +1,6 @@
 "use client";
 
-import { RadiusMap } from "./RadiusMap";
+import { NeighbourhoodMap } from "./NeighbourhoodMap";
 import { Phone } from "./Phone";
 
 const OUTLET = [{ id: "o1", name: "ABC, Koramangala", lat: 12.9345, lng: 77.6194, radiusKm: 3 }];
@@ -17,7 +17,7 @@ export function HeroVisual() {
     <div className="relative sm:pb-6">
       {/* The map leaves room on the right so the phone never covers the radius circle. */}
       <div className="relative h-[340px] overflow-hidden rounded-3xl border border-line bg-paper sm:mr-40 sm:h-[460px]">
-        <RadiusMap outlets={OUTLET} interactive={false} dots={DOTS} />
+        <NeighbourhoodMap outlets={OUTLET} dots={DOTS} className="h-full w-full" />
       </div>
       <Phone
         className="relative z-[500] mx-auto mt-5 h-[330px] w-[260px] sm:absolute sm:bottom-0 sm:right-0 sm:mt-0"

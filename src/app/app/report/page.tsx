@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useMemo } from "react";
 import { Phone } from "@/components/Phone";
 import { offerLabel } from "@/components/ProposalCard";
-import { ButtonLink, Panel, Stat, inr, num } from "@/components/ui";
+import { Receipt } from "@/components/Receipt";
+import { ButtonLink, Panel, inr, num } from "@/components/ui";
 import { useStore } from "@/lib/store";
 
 export default function ReportPage() {
@@ -57,12 +58,32 @@ Next week I'd run it again with the same radius, and send a "we miss you" messag
           <p className="mt-2 text-slate">The owner gets this on WhatsApp every Monday morning.</p>
         </div>
 
-        <Panel className="grid grid-cols-2 gap-6 p-6 sm:grid-cols-4">
-          <Stat label="Spent" value={inr(t.spend)} />
-          <Stat label="Orders with a code" value={num(t.orders)} tone="leaf" />
-          <Stat label="Offer sales" value={inr(t.revenue)} tone="leaf" />
-          <Stat label="Commission avoided" value={inr(aggregatorCost - t.spend)} hint={`vs ${Math.round(restaurant.aggregatorCommission * 100)}% aggregator`} />
-        </Panel>
+        <div className="grid items-start gap-6 md:grid-cols-[300px_1fr]">
+          <Receipt
+            title={restaurant.name}
+            subtitle={`Week ending ${new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short" })}`}
+            lines={[
+              { label: "Campaigns", value: ran.length },
+              { label: "Ad spend", value: inr(t.spend) },
+              { label: "WhatsApp chats", value: num(t.chats) },
+              { label: "Orders with code", value: num(t.orders), tone: "leaf" },
+              { label: "New contacts", value: num(t.contacts) },
+            ]}
+            total={{ label: "Offer sales", value: inr(t.revenue), tone: "leaf" }}
+            footer={`Aggregator commission on the same sales: ~${inr(aggregatorCost)}. You kept ${inr(Math.max(0, aggregatorCost - t.spend))} more.`}
+          />
+          <div className="space-y-3">
+            <h2 className="font-display text-xl font-bold">What worked</h2>
+            <p className="leading-relaxed text-slate">
+              <span className="font-semibold text-ink">{best.title}</span> brought orders in at {inr(best.run!.totals.costPerOrder)} each,
+              the cheapest this week. The agent will repeat its radius and hours next week.
+            </p>
+            <p className="leading-relaxed text-slate">
+              Every chat added a contact the restaurant owns. With {num(t.contacts)} new contacts, a &ldquo;we miss you&rdquo; message on
+              a quiet day costs a few rupees and needs no ads at all. That is where the planned retention agent takes over.
+            </p>
+          </div>
+        </div>
 
         <Panel className="overflow-x-auto">
           <table className="w-full min-w-[640px] text-left text-[14.5px]">

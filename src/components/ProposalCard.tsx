@@ -1,7 +1,8 @@
 "use client";
 
 import { DAYPART_LABEL, WEEKDAY_LABEL } from "@/lib/data";
-import type { Campaign } from "@/lib/types";
+import type { Campaign, MenuItem } from "@/lib/types";
+import { DishImage } from "./DishArt";
 import { Chip, inr } from "./ui";
 
 const CHANNEL_NAME = {
@@ -30,8 +31,10 @@ export function ProposalCard({
   selected,
   onSelect,
   rank,
+  dish,
 }: {
   c: Campaign;
+  dish?: MenuItem;
   selected: boolean;
   onSelect: () => void;
   rank: number;
@@ -44,9 +47,12 @@ export function ProposalCard({
     >
       <button onClick={onSelect} className="block w-full p-5 text-left" aria-pressed={selected}>
         <div className="flex items-start justify-between gap-4">
-          <div>
-            <div className="text-[13px] text-slate">{rank === 0 ? "Agent's top pick" : `Option ${rank + 1}`}</div>
-            <h3 className="mt-1 font-display text-xl font-bold leading-snug">{c.title}</h3>
+          <div className="flex min-w-0 items-start gap-4">
+            <DishImage item={dish ?? { name: c.offer.itemName }} className="h-16 w-16 shrink-0 rounded-xl" />
+            <div className="min-w-0">
+              <div className="text-[13px] text-slate">{rank === 0 ? "Agent's top pick" : `Option ${rank + 1}`}</div>
+              <h3 className="mt-1 font-display text-xl font-bold leading-snug">{c.title}</h3>
+            </div>
           </div>
           <div className="shrink-0 text-right">
             <div className="font-display text-2xl font-bold">{inr(c.totalBudget)}</div>

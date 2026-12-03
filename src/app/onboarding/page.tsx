@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { RadiusMap } from "@/components/RadiusMap";
+import { NeighbourhoodMap } from "@/components/NeighbourhoodMap";
+import { PhotoPicker } from "@/components/PhotoPicker";
 import { Button, Logo, Panel, inr } from "@/components/ui";
 import { DAYPART_LABEL, LOCALITIES, PACKS, SAMPLE_MENU_TEXT, WEEKDAYS, WEEKDAY_LABEL, parseMenu } from "@/lib/data";
 import { uid } from "@/lib/random";
@@ -207,7 +208,7 @@ function Wizard() {
                 )}
               </div>
               <div className="h-[420px] overflow-hidden rounded-2xl border border-line">
-                <RadiusMap outlets={outlets} />
+                <NeighbourhoodMap outlets={outlets} className="h-full w-full" />
               </div>
             </div>
           )}
@@ -216,9 +217,10 @@ function Wizard() {
             <div>
               <h1 className="font-display text-3xl font-bold">Add your menu</h1>
               <p className="mt-2 text-slate">
-                Paste it one dish per line with the price at the end. Lines without a price become categories.
+                Paste it one dish per line with the price at the end. Lines without a price become categories. Then
+                add photos of your hero dishes: ads with real food photos get noticed far more.
               </p>
-              <div className="mt-5 grid gap-6 lg:grid-cols-[1fr_1.3fr]">
+              <div className="mt-5 grid gap-6 lg:grid-cols-[0.85fr_1.5fr]">
                 <div>
                   <label className="sr-only" htmlFor="menu-text">Menu</label>
                   <textarea
@@ -263,6 +265,7 @@ function Wizard() {
                         <thead className="sticky top-0 bg-paper text-slate">
                           <tr className="border-b border-line">
                             <th className="px-3 py-2 font-medium">Dish</th>
+                            <th className="px-3 py-2 font-medium">Photo</th>
                             <th className="px-3 py-2 font-medium">Price</th>
                             <th className="px-3 py-2 font-medium">You keep</th>
                             <th className="px-3 py-2 font-medium">Hero</th>
@@ -272,6 +275,9 @@ function Wizard() {
                           {menu.map((m) => (
                             <tr key={m.id} className="border-b border-line last:border-0">
                               <td className="px-3 py-2">{m.name}</td>
+                              <td className="px-3 py-2">
+                                <PhotoPicker item={m} onChange={(photo) => setMenu(menu.map((x) => (x.id === m.id ? { ...x, photo } : x)))} />
+                              </td>
                               <td className="px-3 py-2">{inr(m.price)}</td>
                               <td className="px-3 py-2">
                                 <select

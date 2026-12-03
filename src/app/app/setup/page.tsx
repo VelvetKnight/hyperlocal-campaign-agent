@@ -1,6 +1,7 @@
 "use client";
 
-import { RadiusMap } from "@/components/RadiusMap";
+import { NeighbourhoodMap } from "@/components/NeighbourhoodMap";
+import { PhotoPicker } from "@/components/PhotoPicker";
 import { Button, ButtonLink, Chip, Panel, inr } from "@/components/ui";
 import { DAYPART_LABEL, PACKS, WEEKDAY_LABEL } from "@/lib/data";
 import { useStore } from "@/lib/store";
@@ -25,7 +26,7 @@ export default function SetupPage() {
       <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
         <Panel className="overflow-hidden">
           <div className="h-[320px]">
-            <RadiusMap outlets={r.outlets} />
+            <NeighbourhoodMap outlets={r.outlets} className="h-full w-full" />
           </div>
           <ul className="divide-y divide-line">
             {r.outlets.map((o) => (
@@ -72,9 +73,14 @@ export default function SetupPage() {
       </div>
 
       <Panel className="overflow-x-auto">
-        <table className="w-full min-w-[560px] text-left text-[14.5px]">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 px-5 pt-5">
+          <h2 className="font-display text-lg font-bold">Menu</h2>
+          <p className="text-[13px] text-slate">Add photos of your hero dishes. The agent uses them in every ad.</p>
+        </div>
+        <table className="mt-2 w-full min-w-[640px] text-left text-[14.5px]">
           <thead className="text-slate">
             <tr className="border-b border-line">
+              <th className="px-5 py-3 font-medium">Photo</th>
               <th className="px-5 py-3 font-medium">Dish</th>
               <th className="px-5 py-3 font-medium">Category</th>
               <th className="px-5 py-3 font-medium">Price</th>
@@ -85,6 +91,18 @@ export default function SetupPage() {
           <tbody>
             {r.menu.map((m) => (
               <tr key={m.id} className="border-b border-line last:border-0">
+                <td className="px-5 py-2.5">
+                  <PhotoPicker
+                    item={m}
+                    onChange={(photo) =>
+                      useStore.setState((st) =>
+                        st.restaurant
+                          ? { restaurant: { ...st.restaurant, menu: st.restaurant.menu.map((x) => (x.id === m.id ? { ...x, photo } : x)) } }
+                          : {}
+                      )
+                    }
+                  />
+                </td>
                 <td className="px-5 py-2.5 font-medium">{m.name}</td>
                 <td className="px-5 py-2.5 text-slate">{m.category}</td>
                 <td className="px-5 py-2.5">{inr(m.price)}</td>

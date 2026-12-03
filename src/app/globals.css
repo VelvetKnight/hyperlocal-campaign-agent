@@ -111,8 +111,3 @@ p {
     transition: none !important;
   }
 }
-
-.leaflet-container {
-  font-family: var(--font-figtree), sans-serif;
-  background: var(--steel);
-}

@@ -4,6 +4,8 @@ Hattira (Kannada for "nearby") brings new customers to restaurants with 1 to 10 
 
 This is a portfolio project: a product concept, competitive research and a working prototype. The ad channels are simulated; the planning, copywriting, optimisation and attribution logic are real code you can read and change.
 
+**Read the reasoning first:** the [case study](/case-study) page in the app covers the problem, persona, landscape, product decisions, metrics and pilot plan.
+
 ![Landing page](docs/screenshots/landing.png)
 
 ## The problem
@@ -19,14 +21,17 @@ Nobody owns the hard part for this segment: deciding what to sell, where to spen
 
 | Step | What happens | Where in the code |
 | --- | --- | --- |
-| Onboard | Owner adds outlets and radius, pastes a menu, marks hero dishes and margins, taps quiet hours, picks a recharge pack | `src/app/onboarding` |
+| Onboard | Owner adds outlets and radius, pastes a menu, adds dish photos, marks hero dishes and margins, taps quiet hours, picks a recharge pack | `src/app/onboarding` |
 | Notice | Agent collects signals: quiet slots, high-margin hero items, festivals, weekends, a simulated weather forecast | `src/lib/agent/signals.ts` |
-| Decide | Rule-based planner picks dish, offer (keeps at least 30% margin), radius by service mode, hours, budget split and a forecast | `src/lib/agent/planner.ts` |
+| Decide | Rule-based planner picks dish, offer (keeps at least 30% margin), radius by service mode, hours, budget split and a forecast, and records a trace of what it read, weighed and ruled out | `src/lib/agent/planner.ts` |
+| Show its work | The inbox plays the trace back step by step while the copy is written | `src/components/AgentRun.tsx` |
 | Write | Gemini (free tier) writes the ad, WhatsApp template, Google post and QR caption; built-in templates take over when there's no key or quota | `src/lib/agent/creative.ts`, `templates.ts` |
 | Approve | Owner approves, lowers the budget or skips from a WhatsApp-style message | `src/app/app/page.tsx` |
 | Run and adapt | Seeded day-by-day simulation of radius ads → WhatsApp, Google profile and QR; the agent widens or tightens the radius, moves budget to the best hour and rotates tired creatives | `src/lib/sim/simulator.ts` |
 | Prove | Orders by channel, cost per order, new contacts and the commission the same sales would have cost on an aggregator | `src/app/app/campaigns/[id]`, `src/app/app/report` |
 | Talk to customers | Visitors can play the customer who tapped the ad; the agent replies from the menu and offer only | `src/app/api/agent/reply` |
+
+![The agent at work: every rule it applies, played back step by step](docs/screenshots/agent-at-work.png)
 
 ![Agent inbox with proposals and WhatsApp approval](docs/screenshots/agent-inbox.png)
 
@@ -45,7 +50,8 @@ Nobody owns the hard part for this segment: deciding what to sell, where to spen
 - **Next.js 16** (App Router) on **Vercel**
 - **Supabase** Postgres with anonymous sign-in and row-level security (optional; falls back to browser storage)
 - **Google Gemini API** free tier for copy, swappable for Claude with one environment variable
-- **Leaflet** with OpenStreetMap / CARTO tiles for radius maps
+- An approximate **SVG neighbourhood map** with radius rings to scale (no tile server, so it always renders)
+- Dish photos resized in the browser; original dish illustrations when there's no photo
 - **Zustand** for client state, Tailwind CSS v4 for styling
 
 ## Run it locally

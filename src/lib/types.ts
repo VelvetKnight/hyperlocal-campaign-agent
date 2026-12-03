@@ -15,6 +15,8 @@ export interface MenuItem {
   margin?: number;
   hero?: boolean;
   veg?: boolean;
+  /** Owner's dish photo as a small JPEG data URL, resized in the browser. */
+  photo?: string;
 }
 
 export interface SlowSlot {

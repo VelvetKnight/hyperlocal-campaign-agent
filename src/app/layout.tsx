@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import "@fontsource-variable/bricolage-grotesque";
 import "@fontsource-variable/figtree";
-import "leaflet/dist/leaflet.css";
 import "./globals.css";
 import { CloudSync } from "@/lib/sync";
 

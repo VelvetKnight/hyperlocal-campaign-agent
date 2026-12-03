@@ -155,10 +155,85 @@ interface Draft {
   ages: [number, number];
 }
 
+export interface TraceStep {
+  kind: "read" | "check" | "score" | "reject" | "price" | "budget" | "choose";
+  title: string;
+  detail?: string;
+}
+
 /** Turns signals into up to three ranked campaign proposals for one outlet. */
 export function proposeCampaigns(r: Restaurant, outletId?: string, now = new Date()): Campaign[] {
+  return planCampaigns(r, outletId, now).campaigns;
+}
+
+/**
+ * Same as proposeCampaigns, plus the trace of what the agent read, weighed and
+ * rejected along the way. The inbox plays this back so the reasoning is visible.
+ */
+export function planCampaigns(
+  r: Restaurant,
+  outletId?: string,
+  now = new Date()
+): { campaigns: Campaign[]; trace: TraceStep[] } {
   const outlet = r.outlets.find((o) => o.id === outletId) ?? r.outlets[0];
   const signals = collectSignals(r, now);
+  const trace: TraceStep[] = [];
+  const modes = r.serviceModes
+    .map((m) => ({ dine_in: "dine-in", takeaway: "takeaway", own_delivery: "own delivery" })[m])
+    .join(", ");
+  trace.push({
+    kind: "read",
+    title: `the menu: ${r.menu.length} dishes, ${r.menu.filter((m) => m.hero).length} marked as hero`,
+    detail: (() => {
+      const known = r.menu.filter((m) => m.margin !== undefined).length;
+      return known === r.menu.length
+        ? "You gave a margin for every dish, so offers can be priced exactly."
+        : `Margins known for ${known} of them; 55% assumed for the rest.`;
+    })(),
+  });
+  trace.push({
+    kind: "read",
+    title: `the outlet: ${outlet.name}`,
+    detail: `Serves ${modes}, so ads stay within ${baseRadius(r, outlet)} km. People further away rarely make the trip.`,
+  });
+  signals.forEach((sg) =>
+    trace.push({ kind: "check", title: sg.label, detail: sg.detail })
+  );
+  const ranked = [...r.menu]
+    .map((m) => ({ m, earn: Math.round(m.price * marginOf(m)) }))
+    .sort((a, b) => (b.m.hero ? 1.25 : 1) * b.earn - (a.m.hero ? 1.25 : 1) * a.earn);
+  trace.push({
+    kind: "score",
+    title: `dishes by what each plate earns`,
+    detail: ranked
+      .slice(0, 4)
+      .map((x) => `${x.m.name} ₹${x.earn}${x.m.hero ? " (hero)" : ""}`)
+      .join(" · "),
+  });
+  ranked
+    .filter((x) => {
+      const cost = x.m.price * (1 - marginOf(x.m));
+      return (x.m.price - cost / (1 - MIN_MARGIN_AFTER_OFFER)) / x.m.price < 0.1;
+    })
+    .slice(0, 2)
+    .forEach((x) =>
+      trace.push({
+        kind: "reject",
+        title: `discounting ${x.m.name}`,
+        detail: `At ${Math.round(marginOf(x.m) * 100)}% margin, even 10% off would leave less than the 30% floor.`,
+      })
+    );
+  // An ad-driven order costs roughly ₹50–80 here; dishes that earn less can only ride along as add-ons.
+  ranked
+    .filter((x) => x.earn < 60)
+    .slice(0, 2)
+    .forEach((x) =>
+      trace.push({
+        kind: "reject",
+        title: `${x.m.name} as the lead dish`,
+        detail: `It earns ₹${x.earn} a plate, less than one ad-driven order usually costs. Kept as a combo add-on instead.`,
+      })
+    );
   const drafts: Draft[] = [];
   const used = new Set<string>();
   const fresh = (f: (m: MenuItem) => boolean) => (m: MenuItem) => f(m) && !used.has(m.id);
@@ -251,13 +326,20 @@ export function proposeCampaigns(r: Restaurant, outletId?: string, now = new Dat
   const dineInOnly = !r.serviceModes.includes("own_delivery") && !r.serviceModes.includes("takeaway");
   const language = r.languages.includes("kn") ? "kn" : r.languages.includes("hi") ? "hi" : "en";
 
-  return drafts
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 3)
+  const sorted = drafts.sort((a, b) => b.score - a.score);
+  sorted.slice(3).forEach((d) =>
+    trace.push({ kind: "reject", title: `“${d.title}”`, detail: "It scored lower than the three ideas below." })
+  );
+  const chosen = sorted.slice(0, 3);
+  // Proposals together never ask for more than 90% of the wallet.
+  const shareTotal = chosen.reduce((s, d) => s + d.budgetShare, 0);
+  const scale = shareTotal > 0.9 ? 0.9 / shareTotal : 1;
+
+  const campaigns = chosen
     .map((d) => {
       const offer = buildOffer(d.item, d.offerKind, d.addOn);
       const [h0, h1] = DAYPART_HOURS[d.daypart];
-      const totalBudget = Math.max(200, Math.round((r.wallet.balance * d.budgetShare) / 50) * 50);
+      const totalBudget = Math.max(200, Math.round((r.wallet.balance * d.budgetShare * scale) / 50) * 50);
       const targeting = {
         radiusKm: baseRadius(r, outlet),
         ageMin: d.ages[0],
@@ -287,4 +369,31 @@ export function proposeCampaigns(r: Restaurant, outletId?: string, now = new Dat
       };
       return campaign;
     });
+
+  campaigns.forEach((c) => {
+    const item = r.menu.find((m) => m.id === c.offer.itemId);
+    const keep = item
+      ? Math.round((1 - (item.price * (1 - marginOf(item))) / Math.max(1, c.offer.kind === "combo" ? c.offer.offerPrice * 0.8 : c.offer.offerPrice)) * 100)
+      : undefined;
+    trace.push({
+      kind: "price",
+      title: `${c.offer.itemName} at ₹${c.offer.offerPrice}, code ${c.offer.code}`,
+      detail:
+        c.offer.kind === "combo"
+          ? `A low-cost add-on makes the combo feel generous while the main dish keeps its margin.`
+          : `${c.offer.value}% off${keep !== undefined ? `, which still keeps about ${keep}% margin` : ""}.`,
+    });
+  });
+  trace.push({
+    kind: "budget",
+    title: `the ₹${r.wallet.balance.toLocaleString("en-IN")} wallet`,
+    detail: `${campaigns.map((c) => `₹${c.totalBudget}`).join(" + ")} on radius ads; Google posts and table QR are free. The rest stays in reserve.`,
+  });
+  trace.push({
+    kind: "choose",
+    title: `${campaigns.length} campaign${campaigns.length === 1 ? "" : "s"} ready for approval`,
+    detail: campaigns.map((c) => c.title).join(" · "),
+  });
+
+  return { campaigns, trace };
 }

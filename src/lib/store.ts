@@ -3,15 +3,17 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { simulateCampaign } from "./sim/simulator";
+import type { RunStep } from "@/components/AgentRun";
 import type { Campaign, Restaurant } from "./types";
 
 interface State {
   restaurant: Restaurant | null;
   campaigns: Campaign[];
   copyNote?: string;
+  lastTrace?: RunStep[];
   hydrated: boolean;
   setRestaurant: (r: Restaurant) => void;
-  setProposals: (cs: Campaign[], note?: string) => void;
+  setProposals: (cs: Campaign[], note?: string, trace?: RunStep[]) => void;
   approve: (id: string) => void;
   skip: (id: string) => void;
   complete: (id: string) => void;
@@ -27,9 +29,10 @@ export const useStore = create<State>()(
       campaigns: [],
       hydrated: false,
       setRestaurant: (restaurant) => set({ restaurant }),
-      setProposals: (cs, copyNote) =>
+      setProposals: (cs, copyNote, lastTrace) =>
         set((s) => ({
           copyNote,
+          lastTrace,
           campaigns: [...cs, ...s.campaigns.filter((c) => c.status !== "proposed")],
         })),
       approve: (id) => {
@@ -72,12 +75,12 @@ export const useStore = create<State>()(
             : {}
         ),
       replaceAll: (restaurant, campaigns) => set({ restaurant, campaigns }),
-      reset: () => set({ restaurant: null, campaigns: [], copyNote: undefined }),
+      reset: () => set({ restaurant: null, campaigns: [], copyNote: undefined, lastTrace: undefined }),
     }),
     {
       name: "hyperlocal-agent",
       storage: createJSONStorage(() => localStorage),
-      partialize: (s) => ({ restaurant: s.restaurant, campaigns: s.campaigns, copyNote: s.copyNote }),
+      partialize: (s) => ({ restaurant: s.restaurant, campaigns: s.campaigns, copyNote: s.copyNote, lastTrace: s.lastTrace }),
       // Rehydrated from CloudSync after mount, so server and first client render match.
       skipHydration: true,
       onRehydrateStorage: () => () => useStore.setState({ hydrated: true }),

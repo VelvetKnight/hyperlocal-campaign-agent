@@ -1,7 +1,7 @@
 import { writeCreatives } from "@/lib/agent/creative";
 import { takeLiveCredit, visitorKey } from "@/lib/agent/limits";
 import { activeProvider } from "@/lib/agent/llm";
-import { proposeCampaigns } from "@/lib/agent/planner";
+import { planCampaigns } from "@/lib/agent/planner";
 import type { Restaurant } from "@/lib/types";
 
 /**
@@ -27,8 +27,10 @@ export async function POST(req: Request) {
   // Keep payloads small so one visitor can't send a huge prompt.
   r.menu = r.menu.slice(0, 60);
   r.outlets = r.outlets.slice(0, 10);
+  r.menu = r.menu.map((m) => ({ ...m, photo: undefined })); // photos never go to the model
 
-  let campaigns = proposeCampaigns(r, body.outletId);
+  const plan = planCampaigns(r, body.outletId);
+  let campaigns = plan.campaigns;
   let copy: "live" | "template" = "template";
   let note: string | undefined;
 
@@ -52,5 +54,5 @@ export async function POST(req: Request) {
     note = "Demo mode: no model key is set, so copy comes from the agent's templates.";
   }
 
-  return Response.json({ campaigns, copy, provider, note });
+  return Response.json({ campaigns, trace: plan.trace, copy, provider, note });
 }

@@ -7,8 +7,9 @@ import { Creatives } from "@/components/Creatives";
 import { CustomerChat } from "@/components/CustomerChat";
 import { OrdersChart } from "@/components/OrdersChart";
 import { daysLabel, offerLabel } from "@/components/ProposalCard";
-import { RadiusMap } from "@/components/RadiusMap";
-import { Button, Chip, Panel, Stat, inr, num } from "@/components/ui";
+import { NeighbourhoodMap } from "@/components/NeighbourhoodMap";
+import { Receipt } from "@/components/Receipt";
+import { Button, Chip, Panel, inr, num } from "@/components/ui";
 import { rng } from "@/lib/random";
 import { useStore } from "@/lib/store";
 
@@ -127,19 +128,33 @@ export default function CampaignPage() {
             <span className="text-[13px] text-slate">Simulated channels, seeded so every replay matches.</span>
           </div>
 
-          <div className="mt-6 grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-6">
-            <Stat label="Spent" value={inr(stats.spend)} hint={`of ${inr(campaign.totalBudget)}`} />
-            <Stat label="WhatsApp chats" value={num(stats.chats)} />
-            <Stat label="Orders" value={num(stats.orders)} tone="leaf" />
-            <Stat label="Cost per order" value={stats.orders ? inr(stats.cpo) : "—"} hint={stats.adCpo ? `${inr(stats.adCpo)} from ads alone` : undefined} />
-            <Stat label="Revenue from offer" value={inr(stats.revenue)} tone="leaf" />
-            <Stat label="New contacts" value={num(stats.contacts)} hint="on your WhatsApp list" />
-          </div>
         </Panel>
       )}
 
       {run && (
-        <div className="grid gap-6 lg:grid-cols-[1.25fr_1fr]">
+        <div className="grid items-start gap-6 lg:grid-cols-[320px_1fr]">
+          <Receipt
+            title={restaurant.name}
+            subtitle={`Campaign bill · ${campaign.offer.code} · day ${day} of ${total}`}
+            lines={[
+              { label: "Ad spend", value: inr(stats.spend), note: `of ${inr(campaign.totalBudget)} approved` },
+              { label: "WhatsApp chats", value: num(stats.chats) },
+              { label: "Orders with code", value: num(stats.orders), tone: "leaf" },
+              {
+                label: "Cost per order",
+                value: stats.orders ? inr(stats.cpo) : "—",
+                note: stats.adCpo ? `${inr(stats.adCpo)} counting ad orders only` : undefined,
+              },
+              { label: "New contacts", value: num(stats.contacts), note: "now on your WhatsApp list" },
+            ]}
+            total={{
+              label: "Offer sales",
+              value: inr(stats.revenue),
+              tone: "leaf",
+              note: day > 0 ? `Aggregator commission on this: ~${inr(aggregatorCost)}` : undefined,
+            }}
+            footer={day >= total ? "Thank you. Visit again next week." : "Printing as the week runs…"}
+          />
           <Panel className="p-5 sm:p-6">
             <h2 className="font-display text-xl font-bold">Orders by channel</h2>
             <div className="mt-3">
@@ -153,34 +168,36 @@ export default function CampaignPage() {
               </p>
             )}
           </Panel>
+        </div>
+      )}
+
+      {run && (
+        <div className="grid items-start gap-6 lg:grid-cols-[1fr_1.15fr]">
           <Panel className="overflow-hidden">
-            <div className="h-[300px]">
-              <RadiusMap outlets={[{ ...outlet, radiusKm: stats.radius }]} dots={dots} />
+            <div className="h-[340px]">
+              <NeighbourhoodMap outlets={[{ ...outlet, radiusKm: stats.radius }]} dots={dots} className="h-full w-full" />
             </div>
             <div className="p-4 text-[14px] text-slate">
               Each green dot is a simulated person who opened a WhatsApp chat. Radius now {stats.radius} km.
             </div>
           </Panel>
-        </div>
-      )}
-
-      {run && (
-        <Panel className="p-5 sm:p-6">
+          <Panel className="p-5 sm:p-6">
           <h2 className="font-display text-xl font-bold">What the agent changed while it ran</h2>
           {decisions.length === 0 ? (
             <p className="mt-3 text-slate">Press Run the week to watch the agent react day by day.</p>
           ) : (
             <ol className="mt-4 space-y-3">
               {decisions.map((d, i) => (
-                <li key={i} className="flex gap-4">
+                <li key={i} className="flex flex-wrap gap-x-3 gap-y-1">
                   <span className="w-14 shrink-0 pt-0.5 text-[13px] text-slate">Day {d.day}</span>
                   <Chip tone={d.kind === "trigger" ? "chilli" : d.kind === "note" ? "steel" : "turmeric"}>{DECISION_LABEL[d.kind]}</Chip>
-                  <span className="leading-relaxed">{d.message}</span>
+                  <span className="basis-full leading-relaxed sm:basis-auto sm:flex-1">{d.message}</span>
                 </li>
               ))}
             </ol>
           )}
-        </Panel>
+          </Panel>
+        </div>
       )}
 
       <Creatives c={campaign} r={restaurant} />
